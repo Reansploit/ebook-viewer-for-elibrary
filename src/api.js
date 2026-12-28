@@ -1,9 +1,22 @@
 // Akses API katalog elibrary. Basis URL dari env build (VITE_API_URL),
 // default server admin (PC tempat elibrary + panel jalan). Semua endpoint
 // publik + throttle di sisi elibrary.
-const BASE = (import.meta.env.VITE_API_URL || 'http://192.168.4.236:8000').replace(/\/+$/, '');
+let BASE = (import.meta.env.VITE_API_URL || 'http://192.168.4.236:8000').replace(/\/+$/, '');
+
+// Saat berjalan di aplikasi Tauri, cari server elibrary di LAN sendiri
+// (command Rust `discover_server`) dan pakai alamat yang ditemukan.
+const ready = (async () => {
+    try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        const found = await invoke('discover_server');
+        if (found) BASE = found.replace(/\/+$/, '');
+    } catch {
+        // Bukan aplikasi Tauri / tidak ada server di LAN: pakai default.
+    }
+})();
 
 async function get(path, params = {}) {
+    await ready;
     const url = new URL(BASE + path);
     for (const [k, v] of Object.entries(params)) {
         if (v !== '' && v !== null && v !== undefined) url.searchParams.set(k, v);
@@ -34,24 +47,30 @@ export const api = {
     all: ({ q = '', kategori = '', page = 1, digital = '' } = {}) => get('/api/v1/katalog/semua', { q, kategori, page, digital }),
     search: (q, digital = '') => get('/api/v1/katalog/cari', { q, digital }),
 
-    readerLogin: (rfid, signal) =>
-        fetch(BASE + '/api/v1/reader/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ rfid }),
-            signal,
-        }).then(async (res) => {
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
-            return data;
-        }).catch((err) => {
+    readerLogin: async (rfid, signal) => {
+        await ready;
+        let res;
+        try {
+            res = await fetch(BASE + '/api/v1/reader/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ rfid }),
+                signal,
+            });
+        } catch (err) {
             throw netError(err);
-        }),
-    logout: (token) =>
-        fetch(BASE + '/api/v1/reader/logout', {
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+        return data;
+    },
+    logout: async (token) => {
+        await ready;
+        return fetch(BASE + '/api/v1/reader/logout', {
             method: 'POST',
             headers: { ...authHeader(token), Accept: 'application/json' },
-        }).catch(() => {}),
+        }).catch(() => {});
+    },
 };
 
 function authHeader(token) {
@@ -59,6 +78,7 @@ function authHeader(token) {
 }
 
 export async function uploadWallpaper(token, file) {
+    await ready;
     const form = new FormData();
     form.append('photo', file);
     const res = await fetch(BASE + '/api/v1/reader/wallpaper', {
@@ -72,6 +92,7 @@ export async function uploadWallpaper(token, file) {
 }
 
 export async function deleteWallpaper(token) {
+    await ready;
     const res = await fetch(BASE + '/api/v1/reader/wallpaper', {
         method: 'DELETE',
         headers: { ...authHeader(token), Accept: 'application/json' },
@@ -83,6 +104,7 @@ export async function deleteWallpaper(token) {
 
 // Panggilan akun (butuh token). GET/POST/PUT/DELETE sederhana.
 export async function readerApi(token, method, path, body) {
+    await ready;
     let res;
     try {
         res = await fetch(BASE + path, {

@@ -34,4 +34,5 @@ refrensi/
 # Tauri
 src-tauri/target/
 src-tauri/*.key
+src-tauri/gen/
 *.pem

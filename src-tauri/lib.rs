@@ -9,6 +9,8 @@
 // CATATAN jujur: yang dikunci di sini hanya lapisan aplikasi. Shortcut
 // kernel Windows (Ctrl+Shift+Del, Alt+Tab, Win+Tab) tidak bisa dicek dari
 // aplikasi; untuk itu lihat docs/KIOSK.md (Windows Assigned Access).
+use std::io::{Read, Write};
+use std::net::{TcpStream, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -25,10 +27,73 @@ const CHORD_WINDOW: Duration = Duration::from_millis(3000);
 /// Shortcut yang ditelan supaya tidak membuka apa pun.
 const BLOCKED: [&str; 6] = ["ctrl+shift+esc", "f12", "ctrl+shift+i", "ctrl+shift+j", "ctrl+r", "f5"];
 
+// ---------------------------------------------------------------------------
+// Auto-discover server elibrary di LAN (satu lokal connection).
+// ---------------------------------------------------------------------------
+
+/// IP lokal (via UDP ke 8.8.8.8), digunakan untuk mencari subnet /24.
+fn local_ipv4() -> Option<String> {
+    let sock = UdpSocket::bind("0.0.0.0:0").ok()?;
+    sock.connect("8.8.8.8:80").ok()?;
+    sock.local_addr().ok().map(|a| a.ip().to_string())
+}
+
+/// Ambil basis subnet /24 dari IP lokal, mis. "192.168.4.".
+fn subnet_base(ip: &str) -> Option<String> {
+    let parts: Vec<&str> = ip.split('.').collect();
+    if parts.len() != 4 {
+        return None;
+    }
+    Some(format!("{}.{}.{}.", parts[0], parts[1], parts[2]))
+}
+
+/// Server elibrary valid kalau port 8000 terbuka DAN GET /api/v1/katalog
+/// merespons JSON berisi kata "library".
+fn server_ok(ip: &str) -> bool {
+    let Ok(addr) = format!("{ip}:8000").parse::<std::net::SocketAddr>() else {
+        return false;
+    };
+    let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(350)) else {
+        return false;
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
+    let req = format!("GET /api/v1/katalog HTTP/1.1\r\nHost: {ip}\r\nConnection: close\r\n\r\n");
+    if stream.write_all(req.as_bytes()).is_err() {
+        return false;
+    }
+    let mut buf = [0u8; 1024];
+    let Ok(n) = stream.read(&mut buf) else {
+        return false;
+    };
+    String::from_utf8_lossy(&buf[..n]).contains("library")
+}
+
+/// Temukan alamat server elibrary di jaringan lokal (subnet /24 yang sama).
+/// Mengembalikan `http://{ip}:8000` atau `None` kalau tidak ada.
+#[tauri::command]
+fn discover_server() -> Option<String> {
+    let Some(ip) = local_ipv4() else { return None; };
+    let Some(base) = subnet_base(&ip) else { return None; };
+    let (tx, rx) = std::sync::mpsc::channel();
+    for i in 1u8..=254 {
+        let tx = tx.clone();
+        let base = base.clone();
+        std::thread::spawn(move || {
+            let ip = format!("{base}{i}");
+            if server_ok(&ip) {
+                let _ = tx.send(format!("http://{ip}:8000"));
+            }
+        });
+    }
+    drop(tx);
+    rx.recv().ok()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![discover_server])
         .setup(|app| {
             use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
