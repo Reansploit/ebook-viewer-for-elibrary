@@ -12,7 +12,7 @@ cangkang melalui updater.
 - `src-tauri/tauri.conf.json` → `build.frontendDist` = `../dist` (lokal,
   dibundel ke installer NSIS).
 - API viewer → `src/api.js`; `VITE_API_URL` default
-  `http://192.168.2.51:8000` (backend elibrary di PC admin). Ini yang
+  `http://192.168.4.236:8000` (backend elibrary di PC admin). Ini yang
   dilewati ke jaringan, bukan frontend.
 - Update cangkang: plugin updater, dicek diam-diam tiap start,
   dipasang dan berlaku pada peluncuran berikutnya.
@@ -20,7 +20,7 @@ cangkang melalui updater.
 
 ## Ganti URL API viewer
 
-Bawaan di `src/api.js`: `http://192.168.2.51:8000` (PC admin tempat
+Bawaan di `src/api.js`: `http://192.168.4.236:8000` (PC admin tempat
 library elibrary + panel jalan).
 
 - Cara cepat: isi repo variable `VITE_API_URL` di GitHub

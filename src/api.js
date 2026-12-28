@@ -1,7 +1,7 @@
 // Akses API katalog elibrary. Basis URL dari env build (VITE_API_URL),
 // default server admin (PC tempat elibrary + panel jalan). Semua endpoint
 // publik + throttle di sisi elibrary.
-const BASE = (import.meta.env.VITE_API_URL || 'http://192.168.2.51:8000').replace(/\/+$/, '');
+const BASE = (import.meta.env.VITE_API_URL || 'http://192.168.4.236:8000').replace(/\/+$/, '');
 
 async function get(path, params = {}) {
     const url = new URL(BASE + path);
