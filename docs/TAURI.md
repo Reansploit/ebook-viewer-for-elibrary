@@ -1,31 +1,36 @@
 # Aplikasi Tauri (Ebook Viewer)
 
-Cangkang desktop untuk viewer. Web dimuat langsung dari server
-(`frontendDist` berupa URL), jadi **update web ikut otomatis**:
-server pull + `npm run build` + deploy, aplikasi di kios langsung
-berubah tanpa install ulang. Rebuild cangkang hanya bila bagian
-native berubah (URL bawaan, ikon, updater, fullscreen).
+Cangkang desktop untuk viewer. Web **dibundel ke dalam installer**
+(`frontendDist` berupa path lokal `../dist`), jadi frontend berjalan
+lokal di setiap PC reviewer — tidak perlu menyediakan server frontend
+di LAN, dan tidak perlu port 3005. Karena web ikut di-embed, setiap
+perubahan frontend harus di-build ulang dan dikirim sebagai update
+cangkang melalui updater.
 
 ## Arsitektur
 
-- `src-tauri/tauri.conf.json` → `build.frontendDist` = URL viewer server.
-  Tidak ada aset web yang dibundel ke installer.
+- `src-tauri/tauri.conf.json` → `build.frontendDist` = `../dist` (lokal,
+  dibundel ke installer NSIS).
+- API viewer → `src/api.js`; `VITE_API_URL` default
+  `http://192.168.2.51:8000` (backend elibrary di PC admin). Ini yang
+  dilewati ke jaringan, bukan frontend.
 - Update cangkang: plugin updater, dicek diam-diam tiap start,
   dipasang dan berlaku pada peluncuran berikutnya.
 - Target: Windows (NSIS). Build lewat GitHub Actions, bukan PC dev.
 
-## Ganti URL viewer server
+## Ganti URL API viewer
 
-Bawaan (sudah diisi): `http://192.168.2.51:3005` — server viewer di LAN.
+Bawaan di `src/api.js`: `http://192.168.2.51:8000` (PC admin tempat
+library elibrary + panel jalan).
 
-- Cara cepat: isi repo variable `VIEWER_URL` di GitHub
-  (Settings → Secrets and variables → Actions → Variables).
-  Workflow otomatis menukarnya saat build.
-- Cara manual: ubah `frontendDist` di `src-tauri/tauri.conf.json`.
-
-URL boleh HTTP untuk LAN seperti di atas. Serve folder `dist/`
-hasil `npm run build` di server itu (port 3005). Kalau IP atau port
-server berubah, ubah `frontendDist` + ikut build ulang.
+- Cara cepat: isi repo variable `VITE_API_URL` di GitHub
+  (Settings → Secrets and variables → Actions → Variables). Workflow
+  menambahkan ke `.env` waktu `npm ci` + `npm run build` agar Vite
+  membakannya ke hasil build.
+- Cara manual: buat `.env` dari `.env.example`, ubah `VITE_API_URL`,
+  lalu `npm run build` + `npm run tauri:build`.
+- Jika IP server admin berubah, ubah `VITE_API_URL` + build ulang +
+  kirim update cangkang via updater.
 
 ## Kunci updater (sekali saja)
 

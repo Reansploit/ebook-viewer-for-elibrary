@@ -40,19 +40,8 @@ jobs:
           Set-Content $conf $json
           Set-Content $cargo $toml
 
-      # URL viewer diambil dari repo variable VIEWER_URL.
-      # Kosong = pakai placeholder di tauri.conf.json.
-      - name: Isi URL viewer
-        shell: pwsh
-        env:
-          VIEWER_URL: ${{ vars.VIEWER_URL }}
-        run: |
-          if (-not [string]::IsNullOrWhiteSpace($env:VIEWER_URL)) {
-            $conf = 'src-tauri/tauri.conf.json'
-            $json = Get-Content $conf -Raw
-            $json = $json -replace 'http://192\.168\.2\.51:3005', $env:VIEWER_URL
-            Set-Content $conf $json
-          }
+      # Frontend sekarang dibundel lokal (../dist), tidak perlu menukar URL viewer.
+      # Harap: API default diarahkan ke PC admin (src/api.js, VITE_API_URL).
 
       - uses: tauri-apps/tauri-action@v0
         env:
