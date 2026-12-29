@@ -5,6 +5,10 @@ import path from 'node:path'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // Vite tidak boleh menonton target cargo (EBUSY saat linker menulis .dll/.exe).
+  server: {
+    watch: { ignored: ['**/src-tauri/**'] },
+  },
   resolve: {
     // Reo-Engine via submodule (sumber TS langsung, tanpa build).
     // Update: git submodule update --remote vendor/reo-engine
