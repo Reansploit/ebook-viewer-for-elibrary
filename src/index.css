@@ -1408,6 +1408,11 @@ body {
    krem, kanvas putih engine disamakan via multiply setempat. */
 .reading-warm {
     background: #f4ecd8;
+    /* Tema gelap tidak boleh menimpa kertas krem saat mata aktif. */
+    --paper: #f4ecd8;
+    --ink: #1c1917;
+    --line: #ede4d8;
+    --card: #fffdf6;
 }
 
 .reading-warm .reader-viewport {

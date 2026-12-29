@@ -35,7 +35,6 @@ function Reader({ source, bookId, startPage }) {
     // Mata = layar hangat saja. Penuh = fullscreen browser beneran.
     // Dua mode terpisah sesuai permintaan.
     const [warm, setWarm] = useState(false);
-    const [full, setFull] = useState(false);
     const readerRef = useRef(null);
     const [noteOpen, setNoteOpen] = useState(false);
     const [note, setNote] = useState('');
@@ -56,14 +55,18 @@ function Reader({ source, bookId, startPage }) {
     // Pindah halaman = simpan halaman terakhir (hanya saat masuk akun).
     useEffect(() => {
         if (!token || !bookId) return;
-        const timer = setTimeout(() => {
-            readerApi(token, 'POST', '/api/v1/reader/progress', {
-                id_buku: bookId,
-                page: engine.page,
-                status: 'baca',
-            }).catch(() => {});
-        }, 1500);
-        return () => clearTimeout(timer);
+        const send = () => readerApi(token, 'POST', '/api/v1/reader/progress', {
+            id_buku: bookId,
+            page: engine.page,
+            status: 'baca',
+        }).catch(() => {});
+        const timer = setTimeout(send, 1500);
+        return () => {
+            clearTimeout(timer);
+            // Flush terakhir saat cleanup (unmount / pindah halaman):
+            // progress <1,5 detik sebelum keluar tidak hilang.
+            send();
+        };
     }, [token, bookId, engine.page]);
 
     useEffect(() => {
@@ -73,19 +76,6 @@ function Reader({ source, bookId, startPage }) {
         };
     }, [warm]);
 
-    useEffect(() => {
-        const onChange = () => setFull(!!document.fullscreenElement);
-        document.addEventListener('fullscreenchange', onChange);
-        return () => document.removeEventListener('fullscreenchange', onChange);
-    }, []);
-
-    const toggleFull = () => {
-        if (document.fullscreenElement) {
-            document.exitFullscreen().catch(() => {});
-        } else {
-            readerRef.current?.requestFullscreen?.().catch(() => {});
-        }
-    };
 
     const saveNote = (e) => {
         e.preventDefault();
@@ -107,7 +97,7 @@ function Reader({ source, bookId, startPage }) {
     if (engine.status === 'loading') {
         return (
             <div className="reader">
-                <Header title={engine.title} page={engine.page} pageCount={engine.pageCount} warm={warm} onWarm={() => setWarm((w) => !w)} onFull={toggleFull} full={full} />
+                <Header title={engine.title} page={engine.page} pageCount={engine.pageCount} warm={warm} onWarm={() => setWarm((w) => !w)} />
                 <main className="reader-viewport">
                     <p className="reader-state">
                         Menyiapkan dokumen{engine.progress !== null && engine.progress !== undefined ? `... ${engine.progress}%` : '...'}
@@ -120,7 +110,7 @@ function Reader({ source, bookId, startPage }) {
     if (engine.status === 'error') {
         return (
             <div className="reader">
-                <Header title={engine.title} page={engine.page} pageCount={engine.pageCount} warm={warm} onWarm={() => setWarm((w) => !w)} onFull={toggleFull} full={full} />
+                <Header title={engine.title} page={engine.page} pageCount={engine.pageCount} warm={warm} onWarm={() => setWarm((w) => !w)} />
                 <main className="reader-viewport">
                     <div className="reader-state">
                         <p>Dokumen gagal dibuka{engine.error ? `: ${engine.error}` : '.'}</p>
@@ -139,8 +129,6 @@ function Reader({ source, bookId, startPage }) {
                 pageCount={engine.pageCount}
                 warm={warm}
                 onWarm={() => setWarm((w) => !w)}
-                onFull={toggleFull}
-                full={full}
             />
             <Viewport page={engine.page} pageCount={engine.pageCount} renderPage={engine.renderPage} onPrev={engine.prev} onNext={engine.next} />
             <Controls
@@ -280,6 +268,14 @@ function Shell() {
     useEffect(() => {
         if (prevToken.current !== token) {
             prevToken.current = token;
+            try {
+                // Baca terakhir milik user sebelumnya tidak boleh
+                // mengikuti user baru (kios bersama).
+                localStorage.removeItem('reading_book');
+                setReading(null);
+            } catch {
+                // abaikan
+            }
             if (token) {
                 setEntered(false);
                 setEntering(false);
@@ -295,7 +291,15 @@ function Shell() {
         if (!authed) {
             setEntered(false);
             try {
-                localStorage.removeItem('reader_entered');
+                sessionStorage.removeItem('reader_entered');
+            } catch {
+                // abaikan
+            }
+            // Bocoran data antar pengguna kios: bersihkan baca terakhir
+            // milik user sebelumnya.
+            try {
+                localStorage.removeItem('reading_book');
+                setReading(null);
             } catch {
                 // abaikan
             }
@@ -424,12 +428,16 @@ function Shell() {
     };
 
     const authedRoute = (el) => {
-        if (!authed || !entered) {
-            go('/');
-            return null;
-        }
+        if (!authed || !entered) return null;
         return el;
     };
+    // Guard dulu di render, redirect ke rute aman setelah render
+    // (mutasi hash tidak boleh terjadi di fase render). Hanya rute
+    // terlindungi; tamu tetap boleh membuka katalog/semua/cari.
+    useEffect(() => {
+        const protectedPath = ['/playlist', '/lanjutkan', '/riwayat', '/profil', '/catatan', '/wallpaper', '/baca'];
+        if ((!authed || !entered) && protectedPath.includes(path)) go('/');
+    }, [authed, entered, path, go]);
 
     let page = null;
     if (path === '/katalog') page = <Catalog go={go} />;
@@ -439,14 +447,13 @@ function Shell() {
         const source = reading
             ? { ...demoSource, title: reading.title, fileUrl: reading.file }
             : demoSource;
-        page = (
+        page = authedRoute(
             <Reader
+                key={reading?.id || 'demo'}
                 source={source}
                 bookId={reading?.id || null}
                 startPage={reading?.startPage || 1}
-               
-               
-            />
+            />,
         );
     } else if (path === '/playlist')
         page = authedRoute(<Playlists onRead={openBook} />);
@@ -470,7 +477,30 @@ function Shell() {
                 </main>
             </div>
         );
-    else page = <Menu onRead={openBook} wallpaper={wallpaper} wpSrc={wpSrc} setWallpaper={setWallpaper} route={path} onLock={() => setEntered(false)} />;
+    else page = (
+        <Menu
+            onRead={openBook}
+            wallpaper={wallpaper}
+            wpSrc={wpSrc}
+            setWallpaper={setWallpaper}
+            route={path}
+            onLock={() => {
+                try {
+                    sessionStorage.removeItem('reader_entered');
+                } catch {
+                    // abaikan
+                }
+                try {
+                    localStorage.removeItem('reading_book');
+                } catch {
+                    // abaikan
+                }
+                setReading(null);
+                setEntered(false);
+                go('/');
+            }}
+        />
+    );
 
     const idleM = Math.floor(idleLeft / 60000);
     const idleS = Math.floor((idleLeft % 60000) / 1000);

@@ -119,6 +119,14 @@ export function useEngine(source = {}, startPage = 1) {
 
     const pageCount = Math.max(1, doc?.pageCount || source.pageCount || 1);
     const [page, setPage] = useState(Math.min(pageCount, Math.max(1, startPage || 1)));
+    // pageCount awal bisa masih demo (24) saat mount, padahal startPage mis. 150.
+    // Setelah dokumen asli termuat, sinkronkan page ke startPage dalam rentang
+    // halaman nyata agar "lanjutkan bacaan" terbuka di halaman yang benar.
+    useEffect(() => {
+        if (!doc) return;
+        setPage(Math.min(pageCount, Math.max(1, startPage || 1)));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pageCount]);
 
     const goTo = useCallback(
         (n) => {

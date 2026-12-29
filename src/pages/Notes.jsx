@@ -3,6 +3,7 @@ import Quill from 'quill';
 import 'quill/dist/quill.snow.css';
 import { api, readerApi } from '../api.js';
 import Footer from '../components/Footer.jsx';
+import NetState from '../components/NetState.jsx';
 import ViewerHeader from '../components/ViewerHeader.jsx';
 import { sanitizeNoteHtml } from '../sanitize.js';
 import { useSession } from '../session.jsx';
@@ -39,10 +40,15 @@ export default function Notes() {
         });
     }, []);
 
+    const [error, setError] = useState(null);
+
     const reload = () => {
         readerApi(token, 'GET', '/api/v1/reader/notes')
-            .then((d) => setNotes(d.notes || []))
-            .catch(() => {});
+            .then((d) => {
+                setNotes(d.notes || []);
+                setError(null);
+            })
+            .catch(setError);
     };
 
     useEffect(reload, [token]);
@@ -77,9 +83,10 @@ export default function Notes() {
             reload();
         };
         if (editingId) {
-            // API belum ada ubah: hapus lalu simpan baru.
-            readerApi(token, 'DELETE', `/api/v1/reader/notes/${editingId}`)
-                .then(() => readerApi(token, 'POST', '/api/v1/reader/notes', payload))
+            // API belum ada ubah: POST baru dulu baru hapus lama, agar
+            // gagal POST tidak menghilangkan catatan asli.
+            readerApi(token, 'POST', '/api/v1/reader/notes', payload)
+                .then(() => readerApi(token, 'DELETE', `/api/v1/reader/notes/${editingId}`))
                 .then(done);
         } else {
             readerApi(token, 'POST', '/api/v1/reader/notes', payload).then(done);
@@ -87,6 +94,7 @@ export default function Notes() {
     };
 
     const edit = (n) => {
+        quillRef.current?.setText('');
         quillRef.current?.clipboard.dangerouslyPasteHTML(0, sanitizeNoteHtml(n.catatan));
         setBook(n.book ? { id: n.book.id ?? null, title: n.book.title } : null);
         setEditingId(n.id);
@@ -116,6 +124,7 @@ export default function Notes() {
         <div className="reader">
             <ViewerHeader library={member?.name || ''} backTo="/" backLabel="Menu" right="Catatan" />
             <main className="page">
+                {error && <NetState error={error} onRetry={reload} />}
                 <form className="note-editor" onSubmit={save}>
                     {book && (
                         <p className="book-meta">

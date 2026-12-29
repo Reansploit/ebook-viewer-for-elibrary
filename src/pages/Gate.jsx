@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSession } from '../session.jsx';
 
 // Layar penuh: F11 browser atau Fullscreen API sama-sama dihitung.
@@ -53,20 +53,26 @@ export default function Gate({ onEnter }) {
     const [fsAsk, setFsAsk] = useState(false);
     const [fsFailed, setFsFailed] = useState(false);
 
+    const fsTimer = useRef(null);
     useEffect(() => {
         if (fs || member) return;
         setFsAsk(true);
         setFsFailed(false);
-        const timer = setTimeout(() => {
-            document.documentElement.requestFullscreen?.().catch(() => setFsFailed(true));
-            setFsAsk(false);
+        // Tunggu hasil requestFullscreen sebelum menyembunyikan dialog,
+        // supaya "gagal ditolak" tetap tampil.
+        fsTimer.current = setTimeout(() => {
+            document.documentElement.requestFullscreen?.().then(() => setFsAsk(false)).catch(() => setFsFailed(true));
         }, 5000);
-        return () => clearTimeout(timer);
+        return () => clearTimeout(fsTimer.current);
     }, [fs, member]);
 
+    const cancelFsTimer = () => {
+        clearTimeout(fsTimer.current);
+        fsTimer.current = null;
+    };
+
     const goFull = () => {
-        document.documentElement.requestFullscreen?.().catch(() => setFsFailed(true));
-        setFsAsk(false);
+        document.documentElement.requestFullscreen?.().then(() => setFsAsk(false)).catch(() => setFsFailed(true));
     };
 
     const submit = async (e) => {
@@ -123,7 +129,11 @@ export default function Gate({ onEnter }) {
                         <button type="button" className="login-pill" onClick={goFull}>
                             Full screen
                         </button>
-                        <button type="button" className="login-ghost" onClick={() => setFsAsk(false)}>
+                        <button
+                            type="button"
+                            className="login-ghost"
+                            onClick={() => { cancelFsTimer(); setFsAsk(false); }}
+                        >
                             Later
                         </button>
                     </div>

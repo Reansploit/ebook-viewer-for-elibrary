@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Footer from '../components/Footer.jsx';
+import NetState from '../components/NetState.jsx';
 import ViewerHeader from '../components/ViewerHeader.jsx';
 import { readerApi } from '../api.js';
 import { useSession } from '../session.jsx';
@@ -8,19 +9,25 @@ import { useSession } from '../session.jsx';
 export default function History({ onRead }) {
     const { member, token } = useSession();
     const [rows, setRows] = useState([]);
+    const [error, setError] = useState(null);
 
-    useEffect(() => {
+    const reload = () => {
         if (!token) return;
         readerApi(token, 'GET', '/api/v1/reader/history')
-            .then((d) => setRows(d.history || []))
-            .catch(() => {});
-    }, [token]);
+            .then((d) => {
+                setRows(d.history || []);
+                setError(null);
+            })
+            .catch(setError);
+    };
+    useEffect(reload, [token]);
 
     return (
         <div className="reader">
             <ViewerHeader library={member?.name || ''} backTo="/" backLabel="Menu" right="Riwayat" />
             <main className="page">
-                {rows.length === 0 && (
+                {error && <NetState error={error} onRetry={reload} />}
+                {rows.length === 0 && !error && (
                     <p className="reader-state">Belum ada riwayat. Buka buku dulu dari katalog atau pencarian.</p>
                 )}
                 <div className="book-list">
@@ -31,7 +38,7 @@ export default function History({ onRead }) {
                                 <span className="book-meta"> — dibuka {new Date(h.at).toLocaleString('id-ID')}</span>
                             </span>
                             {h.book.file && (
-                                <button type="button" className="mini-btn" onClick={() => onRead(h.book)}>
+                                <button type="button" className="mini-btn" onClick={() => onRead(h.book, h.page)}>
                                     Baca lagi
                                 </button>
                             )}

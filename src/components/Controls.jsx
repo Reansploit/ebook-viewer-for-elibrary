@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 // Kontrol pindah halaman, selalu terlihat di bawah viewport karena dipakai
 // terus-menerus. Tombol mati di ujung (halaman 1 / terakhir).
 export default function Controls({ page, pageCount, onPrev, onNext, onGoTo }) {
     const [draft, setDraft] = useState(String(page));
+    // Input "Ke halaman" selalu ikut halaman sekarang (Maju/Mundur/swipe).
+    useEffect(() => setDraft(String(page)), [page]);
 
     const submit = (e) => {
         e.preventDefault();

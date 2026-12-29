@@ -53,9 +53,12 @@ export default function Wallpaper({ wallpaper, wpSrc, setWallpaper }) {
     const reset = async () => {
         if (busy) return;
         setBusy(true);
+        setError('');
         try {
             const data = await deleteWallpaper(token);
             setWallpaper(data.wallpaper);
+        } catch {
+            setError('Gagal mengembalikan wallpaper.');
         } finally {
             setBusy(false);
         }

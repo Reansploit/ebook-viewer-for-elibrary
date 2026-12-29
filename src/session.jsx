@@ -34,6 +34,7 @@ export function SessionProvider({ children }) {
         try {
             sessionStorage.removeItem('reader_token');
             sessionStorage.removeItem('reader_member');
+            localStorage.removeItem('reading_book');
         } catch {
             // abaikan
         }
@@ -81,13 +82,15 @@ export function SessionProvider({ children }) {
             outTimer = setTimeout(logout, IDLE_MS);
         };
         stayRef.current = arm;
-        const events = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+        const events = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'mousemove'];
         events.forEach((ev) => window.addEventListener(ev, arm, { passive: true }));
+        window.addEventListener('scroll', arm, { passive: true, capture: true });
         arm();
         return () => {
             clearTimeout(warnTimer);
             clearTimeout(outTimer);
             events.forEach((ev) => window.removeEventListener(ev, arm));
+            window.removeEventListener('scroll', arm, { capture: true });
         };
     }, [token, logout]);
 

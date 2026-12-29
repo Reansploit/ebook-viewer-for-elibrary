@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { readerApi } from '../api.js';
 import Footer from '../components/Footer.jsx';
+import NetState from '../components/NetState.jsx';
 import ViewerHeader from '../components/ViewerHeader.jsx';
 import { useSession } from '../session.jsx';
 
@@ -9,11 +10,15 @@ import { useSession } from '../session.jsx';
 export default function Continue({ onRead }) {
     const { member, token } = useSession();
     const [rows, setRows] = useState(null);
+    const [error, setError] = useState(null);
 
     const reload = () => {
         readerApi(token, 'GET', '/api/v1/reader/progress')
-            .then((d) => setRows((d.progress || []).filter((p) => p.status === 'baca' && p.book)))
-            .catch(() => setRows([]));
+            .then((d) => {
+                setRows((d.progress || []).filter((p) => p.status === 'baca' && p.book));
+                setError(null);
+            })
+            .catch(setError);
     };
 
     useEffect(reload, [token]);
@@ -28,8 +33,9 @@ export default function Continue({ onRead }) {
         <div className="reader">
             <ViewerHeader library={member?.name || ''} backTo="/" backLabel="Menu" right="Lanjutkan" />
             <main className="page">
-                {rows === null && <p className="reader-state">Memuat...</p>}
-                {rows && rows.length === 0 && (
+                {error && <NetState error={error} onRetry={reload} />}
+                {rows === null && !error && <p className="reader-state">Memuat...</p>}
+                {rows && rows.length === 0 && !error && (
                     <p className="reader-state">Tidak ada bacaan berjalan. Cari ebook lalu tekan Baca.</p>
                 )}
                 <div className="book-list">

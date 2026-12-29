@@ -217,16 +217,17 @@ function Spotlight({ open, onClose, onRead }) {
             onClose();
             return;
         }
-        if (!results || results.length === 0) return;
+        const list = results.slice(0, 7);
+        if (!list || list.length === 0) return;
         if (e.key === 'ArrowDown') {
             e.preventDefault();
-            setActive((a) => (a + 1) % results.length);
+            setActive((a) => (a + 1) % list.length);
         } else if (e.key === 'ArrowUp') {
             e.preventDefault();
-            setActive((a) => (a - 1 + results.length) % results.length);
+            setActive((a) => (a - 1 + list.length) % list.length);
         } else if (e.key === 'Enter') {
             e.preventDefault();
-            openBook(results[active]);
+            openBook(list[active]);
         }
     };
 
@@ -528,7 +529,10 @@ export default function Menu({ onRead, wallpaper, wpSrc, setWallpaper, route, on
     }, [token]);
 
     useEffect(() => {
-        if (!resume) return undefined;
+        if (!resume) {
+            setBounce(null);
+            return undefined;
+        }
         setBounce('/cari');
         const t = setTimeout(() => setBounce(null), 850);
         return () => clearTimeout(t);
@@ -747,11 +751,7 @@ export default function Menu({ onRead, wallpaper, wpSrc, setWallpaper, route, on
                             <path d="m20 20-3.5-3.5" />
                         </svg>
                     </button>
-                    <span
-                        className="mac-clockwrap"
-                        onMouseEnter={() => setClockOpen(true)}
-                        onMouseLeave={() => setClockOpen(false)}
-                    >
+                    <span className="mac-clockwrap">
                         <button
                             type="button"
                             className="mac-clockbtn"

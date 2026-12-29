@@ -28,9 +28,11 @@ export default function Browse({ params, go }) {
 
     useEffect(() => {
         setError(null);
+        let live = true;
         api
             .all({ q, kategori, page, digital: '0' })
             .then((d) => {
+                if (!live) return;
                 setData(d);
                 if (d.data && categories.length === 0) {
                     api.catalog().then((c) => {
@@ -40,8 +42,13 @@ export default function Browse({ params, go }) {
                     }).catch(() => {});
                 }
             })
-            .catch(setError);
-    }, [q, kategori, page, categories.length, reloadKey]);
+            .catch((e) => {
+                if (live) setError(e);
+            });
+        return () => {
+            live = false;
+        };
+    }, [q, kategori, page, reloadKey]);
 
     const withParams = (patch) => {
         const p = new URLSearchParams({ q, kategori, ...patch });

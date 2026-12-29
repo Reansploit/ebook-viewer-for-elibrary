@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { readerApi } from '../api.js';
 import Footer from '../components/Footer.jsx';
+import NetState from '../components/NetState.jsx';
 import ViewerHeader from '../components/ViewerHeader.jsx';
 import { useSession } from '../session.jsx';
 
@@ -13,14 +14,16 @@ export default function Playlists({ onRead }) {
     const [openId, setOpenId] = useState(null);
     const [items, setItems] = useState([]);
     const [saved, setSaved] = useState([]);
+    const [error, setError] = useState(null);
 
     const reload = () => {
+        setError(null);
         readerApi(token, 'GET', '/api/v1/reader/lists')
             .then((d) => setLists(d.lists || []))
-            .catch(() => {});
+            .catch(setError);
         readerApi(token, 'GET', '/api/v1/reader/saves')
             .then((d) => setSaved(d.saves || []))
-            .catch(() => {});
+            .catch(setError);
     };
 
     useEffect(reload, [token]);
@@ -54,15 +57,16 @@ export default function Playlists({ onRead }) {
     };
 
     const removeItem = (bookId) => {
-        readerApi(token, 'DELETE', `/api/v1/reader/lists/${openId}/items/${bookId}`).then(() =>
-            open(openId),
-        );
+        readerApi(token, 'DELETE', `/api/v1/reader/lists/${openId}/items/${bookId}`)
+            .then(() => readerApi(token, 'GET', `/api/v1/reader/lists/${openId}`))
+            .then((d) => setItems(d.items || []));
     };
 
     return (
         <div className="reader">
             <ViewerHeader library={member?.name || ''} backTo="/" backLabel="Menu" right="Playlist" />
             <main className="page">
+                {error && <NetState error={error} onRetry={reload} />}
                 {saved.length > 0 && (
                     <section className="section">
                         <h2 className="section-title">Ebook tersimpan</h2>
