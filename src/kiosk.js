@@ -23,11 +23,8 @@ export function lockKiosk() {
                 stop(e);
                 return;
             }
-            // Chord pembuka sengaja ditelan di sini juga supaya tidak
-            // bocor ke halaman web.
-            if (e.ctrlKey && e.shiftKey && e.altKey && (k === 'q' || k === 'h')) {
-                stop(e);
-            }
+            // Chord Ctrl+Shift+Alt+Q/H sengaja TIDAK ditelan: itu pintu
+            // keluar rahasia milik lapisan native (lib.rs).
         },
         true,
     );

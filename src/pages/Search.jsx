@@ -122,7 +122,7 @@ export default function Search({ onRead }) {
                                         <select
                                             className="save-select"
                                             value={pick[b.id] && pick[b.id] !== 'ok' ? pick[b.id] : lists[0].id}
-                                            onChange={(e) => setPick((p) => ({ ...p, [b.id]: Number(e.target.value) }))}
+                                            onChange={(e) => setPick((p) => ({ ...p, [b.id]: e.target.value }))}
                                             aria-label={`Simpan ${b.title} ke daftar`}
                                         >
                                             {lists.map((l) => (

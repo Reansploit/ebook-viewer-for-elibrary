@@ -6,69 +6,73 @@ import { useSession } from '../session.jsx';
 import { useTheme } from '../theme.jsx';
 import { detectTone } from '../wp.js';
 
-// Ikon dock: Lucide (lisensi ISC, gratis) sebagai glyph putih di atas
-// ubin warna identitas tiap app. Alasan (R-31): glyph konsisten dan
-// relevan (buku, daftar musik, riwayat, pengguna, catatan, gambar).
+// Ikon dock: glyph putih solid gaya iOS Icon Gallery, digambar sendiri
+// (bebas lisensi) di atas ubin warna identitas tiap app. Lubang pada
+// glyph (fill-rule evenodd) membiarkan warna ubin tembus.
 function BooksArt() {
     return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 5v16" />
-            <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+                fill="#fff"
+                fillRule="evenodd"
+                d="M6.5 2A2.5 2.5 0 0 0 4 4.5v15A2.5 2.5 0 0 0 6.5 22H18a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H6.5zm2.5 4h6v9.6l-3-2.2-3 2.2V6z"
+            />
         </svg>
     );
 }
 
 function MusicArt() {
     return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M16 5H3" />
-            <path d="M11 12H3" />
-            <path d="M11 19H3" />
-            <path d="M21 16V5" />
-            <circle cx="18" cy="16" r="3" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="7.5" cy="17.5" r="3.2" fill="#fff" />
+            <rect x="9.8" y="4.5" width="2.2" height="13.2" rx="1.1" fill="#fff" />
+            <path fill="#fff" d="M12 4.7l7.6 1.7v3.5L12 8.2z" />
         </svg>
     );
 }
 
 function CompassArt() {
     return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-            <path d="M3 3v5h5" />
-            <path d="M12 7v5l4 2" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+                fill="#fff"
+                fillRule="evenodd"
+                d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 2.4a7.6 7.6 0 1 1 0 15.2 7.6 7.6 0 0 1 0-15.2z"
+            />
+            <path fill="#fff" d="M11 7.4h2.2V12l3.7 2.2-1.1 1.9L11 13.3z" />
         </svg>
     );
 }
 
 function PersonArt() {
     return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M17.925 20.056a6 6 0 0 0-11.851.001" />
-            <circle cx="12" cy="11" r="4" />
-            <circle cx="12" cy="12" r="10" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="7.5" r="4.2" fill="#fff" />
+            <path fill="#fff" d="M3.8 22a8.2 8.2 0 0 1 16.4 0z" />
         </svg>
     );
 }
 
 function NotesArt() {
     return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" />
-            <path d="M2 6h4" />
-            <path d="M2 10h4" />
-            <path d="M2 14h4" />
-            <path d="M2 18h4" />
-            <path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+                fill="#fff"
+                fillRule="evenodd"
+                d="M6 2h8.6L20 7.4V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1.8 5.2h8.4v2H7.8zm0 4h8.4v2H7.8zm0 4h5.6v2H7.8z"
+            />
         </svg>
     );
 }
 
 function PhotosArt() {
     return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-            <circle cx="9" cy="9" r="2" />
-            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+                fill="#fff"
+                fillRule="evenodd"
+                d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3.5 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.8 18h9.9L14 12.6l-2.4 2.9-2.3-2.7z"
+            />
         </svg>
     );
 }
@@ -217,7 +221,7 @@ function Spotlight({ open, onClose, onRead }) {
             onClose();
             return;
         }
-        const list = results.slice(0, 7);
+        const list = results ? results.slice(0, 7) : [];
         if (!list || list.length === 0) return;
         if (e.key === 'ArrowDown') {
             e.preventDefault();
