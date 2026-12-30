@@ -3,30 +3,17 @@
 // publik + throttle di sisi elibrary.
 let BASE = (import.meta.env.VITE_API_URL || 'http://192.168.4.236:8000').replace(/\/+$/, '');
 
-// Saat berjalan di aplikasi Tauri (bukan dev mode), cari server elibrary di LAN sendiri
-// (command Rust `discover_server`) dan pakai alamat yang ditemukan. Batas waktu 8 detik
-// supaya pemindaian yang macet tidak memblokir seluruh aplikasi; kalau gagal, pakai BASE default.
+// Saat berjalan di aplikasi Tauri (bukan dev mode), cari server elibrary di LAN
+// sendiri (command Rust `discover_server`) dan pakai alamat yang ditemukan.
+// Pencarian jalan di belakang dan TIDAK memblokir fetch: request pertama langsung
+// pakai BASE default, BASE diperbarui begitu server ditemukan (atau lewat
+// rediscover() setelah fetch gagal). Batas waktu 8 detik per pencarian.
 const discoverTimeout = (ms) =>
     new Promise((_, rej) => setTimeout(() => rej(new Error('discover timeout')), ms));
 
-const ready = (async () => {
-    try {
-        const { invoke } = await import('@tauri-apps/api/core');
-        const found = await Promise.race([
-            invoke('discover_server'),
-            discoverTimeout(8000),
-        ]);
-        if (found) BASE = found.replace(/\/+$/, '');
-    } catch {
-        // Bukan aplikasi Tauri / tidak ada server di LAN: pakai default.
-    }
-})();
-
 let discovered = false;
 
-// Coba ulang pemindaian server (digunakan setelah gagal fetch, agar server yang baru
-// nyala setelah aplikasi dibuka tetap terdeteksi tanpa perlu restart aplikasi).
-async function rediscover() {
+async function discover() {
     if (discovered) return;
     try {
         const { invoke } = await import('@tauri-apps/api/core');
@@ -39,12 +26,20 @@ async function rediscover() {
             discovered = true;
         }
     } catch {
-        // biarkan BASE default
+        // Bukan aplikasi Tauri / tidak ada server di LAN: pakai default.
     }
 }
 
+// Pencarian pertama langsung dijalankan di belakang.
+void discover();
+
+// Coba ulang pemindaian server (digunakan setelah gagal fetch, agar server yang baru
+// nyala setelah aplikasi dibuka tetap terdeteksi tanpa perlu restart aplikasi).
+const rediscover = discover;
+
 async function get(path, params = {}) {
-    await ready;
+    // Tidak nunggu ready (discover): fetch langsung pakai BASE saat ini.
+    // Kalau gagal, coba rediscover lalu retry.
     const buildUrl = () => {
         const url = new URL(BASE + path);
         for (const [k, v] of Object.entries(params)) {
@@ -89,7 +84,8 @@ export const api = {
     search: (q, digital = '') => get('/api/v1/katalog/cari', { q, digital }),
 
     readerLogin: async (rfid, signal) => {
-        await ready;
+        // Tidak nunggu ready (discover): fetch langsung pakai BASE saat ini.
+        // Kalau gagal, coba rediscover lalu retry.
         let res;
         try {
             res = await fetch(BASE + '/api/v1/reader/login', {
@@ -116,7 +112,6 @@ export const api = {
         return data;
     },
     logout: async (token) => {
-        await ready;
         return fetch(BASE + '/api/v1/reader/logout', {
             method: 'POST',
             headers: { ...authHeader(token), Accept: 'application/json' },
@@ -129,7 +124,6 @@ function authHeader(token) {
 }
 
 export async function uploadWallpaper(token, file) {
-    await ready;
     const form = new FormData();
     form.append('photo', file);
     const res = await fetch(BASE + '/api/v1/reader/wallpaper', {
@@ -143,7 +137,6 @@ export async function uploadWallpaper(token, file) {
 }
 
 export async function deleteWallpaper(token) {
-    await ready;
     const res = await fetch(BASE + '/api/v1/reader/wallpaper', {
         method: 'DELETE',
         headers: { ...authHeader(token), Accept: 'application/json' },
@@ -154,8 +147,9 @@ export async function deleteWallpaper(token) {
 }
 
 // Panggilan akun (butuh token). GET/POST/PUT/DELETE sederhana.
+// Tidak nunggu ready (discover): fetch langsung pakai BASE saat ini;
+// kalau gagal, coba rediscover lalu retry.
 export async function readerApi(token, method, path, body) {
-    await ready;
     let res;
     try {
         res = await fetch(BASE + path, {
