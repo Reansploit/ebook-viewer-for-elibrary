@@ -69,25 +69,32 @@ fn server_ok(ip: &str) -> bool {
     String::from_utf8_lossy(&buf[..n]).contains("library")
 }
 
-/// Temukan alamat server elibrary di jaringan lokal (subnet /24 yang sama).
-/// Mengembalikan `http://{ip}:8000` atau `None` kalau tidak ada.
+/// Temukan alamat server elibrary di jaringan lokal (subnet /24 yang sama),
+/// lalu coba IP default `192.168.4.236` sebagai cadangan.
+/// Mengembalikan `http://{ip}:8000` atau `None` kalau tidak ada yang bertahan.
+/// Tidak akan menunggu selamanya: bila tidak ada server yang bertahan dalam
+/// beberapa detik, mengembalikan `None` agar frontend tetap bisa fallback.
 #[tauri::command]
 fn discover_server() -> Option<String> {
-    let Some(ip) = local_ipv4() else { return None; };
-    let Some(base) = subnet_base(&ip) else { return None; };
+    let mut ips: Vec<String> = vec!["192.168.4.236".to_string()];
+    if let Some(lip) = local_ipv4() {
+        if let Some(base) = subnet_base(&lip) {
+            for i in 1u8..=254 {
+                ips.push(format!("{base}{i}"));
+            }
+        }
+    }
     let (tx, rx) = std::sync::mpsc::channel();
-    for i in 1u8..=254 {
+    for ip in ips {
         let tx = tx.clone();
-        let base = base.clone();
         std::thread::spawn(move || {
-            let ip = format!("{base}{i}");
             if server_ok(&ip) {
                 let _ = tx.send(format!("http://{ip}:8000"));
             }
         });
     }
     drop(tx);
-    rx.recv().ok()
+    rx.recv_timeout(Duration::from_secs(8)).ok()
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

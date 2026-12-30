@@ -3,30 +3,71 @@
 // publik + throttle di sisi elibrary.
 let BASE = (import.meta.env.VITE_API_URL || 'http://192.168.4.236:8000').replace(/\/+$/, '');
 
-// Saat berjalan di aplikasi Tauri, cari server elibrary di LAN sendiri
-// (command Rust `discover_server`) dan pakai alamat yang ditemukan.
+// Saat berjalan di aplikasi Tauri (bukan dev mode), cari server elibrary di LAN sendiri
+// (command Rust `discover_server`) dan pakai alamat yang ditemukan. Batas waktu 8 detik
+// supaya pemindaian yang macet tidak memblokir seluruh aplikasi; kalau gagal, pakai BASE default.
+const discoverTimeout = (ms) =>
+    new Promise((_, rej) => setTimeout(() => rej(new Error('discover timeout')), ms));
+
 const ready = (async () => {
     try {
         const { invoke } = await import('@tauri-apps/api/core');
-        const found = await invoke('discover_server');
+        const found = await Promise.race([
+            invoke('discover_server'),
+            discoverTimeout(8000),
+        ]);
         if (found) BASE = found.replace(/\/+$/, '');
     } catch {
         // Bukan aplikasi Tauri / tidak ada server di LAN: pakai default.
     }
 })();
 
+let discovered = false;
+
+// Coba ulang pemindaian server (digunakan setelah gagal fetch, agar server yang baru
+// nyala setelah aplikasi dibuka tetap terdeteksi tanpa perlu restart aplikasi).
+async function rediscover() {
+    if (discovered) return;
+    try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        const found = await Promise.race([
+            invoke('discover_server'),
+            discoverTimeout(8000),
+        ]);
+        if (found) {
+            BASE = found.replace(/\/+$/, '');
+            discovered = true;
+        }
+    } catch {
+        // biarkan BASE default
+    }
+}
+
 async function get(path, params = {}) {
     await ready;
-    const url = new URL(BASE + path);
-    for (const [k, v] of Object.entries(params)) {
-        if (v !== '' && v !== null && v !== undefined) url.searchParams.set(k, v);
-    }
-    try {
-        const res = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+    const buildUrl = () => {
+        const url = new URL(BASE + path);
+        for (const [k, v] of Object.entries(params)) {
+            if (v !== '' && v !== null && v !== undefined) url.searchParams.set(k, v);
+        }
+        return url;
+    };
+    const doFetch = async () => {
+        const res = await fetch(buildUrl().toString(), { headers: { Accept: 'application/json' } });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
-    } catch (err) {
-        throw netError(err);
+    };
+    try {
+        return await doFetch();
+    } catch {
+        // Server mungkin belum terdeteksi saat pertama kali: coba discover ulang,
+        // lalu coba fetch sekali lagi dengan BASE yang mungkin sudah berubah.
+        await rediscover();
+        try {
+            return await doFetch();
+        } catch (err2) {
+            throw netError(err2);
+        }
     }
 }
 
@@ -57,8 +98,18 @@ export const api = {
                 body: JSON.stringify({ rfid }),
                 signal,
             });
-        } catch (err) {
-            throw netError(err);
+        } catch {
+            await rediscover();
+            try {
+                res = await fetch(BASE + '/api/v1/reader/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({ rfid }),
+                    signal,
+                });
+            } catch (err2) {
+                throw netError(err2);
+            }
         }
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
@@ -116,8 +167,21 @@ export async function readerApi(token, method, path, body) {
             },
             ...(body ? { body: JSON.stringify(body) } : {}),
         });
-    } catch (err) {
-        throw netError(err);
+    } catch {
+        await rediscover();
+        try {
+            res = await fetch(BASE + path, {
+                method,
+                headers: {
+                    ...authHeader(token),
+                    Accept: 'application/json',
+                    ...(body ? { 'Content-Type': 'application/json' } : {}),
+                },
+                ...(body ? { body: JSON.stringify(body) } : {}),
+            });
+        } catch (err2) {
+            throw netError(err2);
+        }
     }
     if (res.status === 401) {
         const err = new Error('Sesi berakhir, masuk lagi.');
