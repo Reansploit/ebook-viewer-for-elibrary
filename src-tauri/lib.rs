@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use tauri::{Manager, WindowEvent};
+use tauri::{Emitter, Manager, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, Modifiers, ShortcutState};
 
 /// Benar setelah chord pembuka ditekan, jadi listener keluar boleh lewat.
@@ -161,6 +161,8 @@ pub fn run() {
                                 CLOSE_UNLOCKED.store(true, Ordering::SeqCst);
                                 app.exit(0);
                             }
+                        } else if shortcut.matches(Modifiers::CONTROL, Code::KeyD) {
+                            let _ = app.emit("debug-toggle", ());
                         }
                     })
                     .build(),
@@ -173,8 +175,9 @@ pub fn run() {
                     let _ = handle.global_shortcut().register(sc);
                 }
             }
-            for code in [Code::KeyQ, Code::KeyH] {
-                let sc = tauri_plugin_global_shortcut::Shortcut::new(Some(unlock_mods), code);
+            for code in [Code::KeyQ, Code::KeyH, Code::KeyD] {
+                let mods = if code == Code::KeyD { Some(Modifiers::CONTROL) } else { Some(unlock_mods) };
+                let sc = tauri_plugin_global_shortcut::Shortcut::new(mods, code);
                 let _ = handle.global_shortcut().register(sc);
             }
 
