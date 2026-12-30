@@ -11,3 +11,8 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>,
 )
+
+// Build debug (MODE=debug) meletakkan panel debug; build produksi tidak terpengaruh.
+if (import.meta.env.MODE === 'debug') {
+  import('./debug-boot.jsx')
+}

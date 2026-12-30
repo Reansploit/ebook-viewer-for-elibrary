@@ -1,0 +1,6 @@
+{
+  "productName": "Ebook Viewer Debug",
+  "build": {
+    "beforeBuildCommand": "npm run build -- --mode debug"
+  }
+}

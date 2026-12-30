@@ -37,6 +37,13 @@ void discover();
 // nyala setelah aplikasi dibuka tetap terdeteksi tanpa perlu restart aplikasi).
 const rediscover = discover;
 
+// Debug-only: set BASE manual (dipakai oleh panel debug bila discover
+// gagal). Kalau `discover()` sudah menemukan server, BASE otomatis berganti;
+// set manual hanya berlaku jika discovery belum/ gagal.
+export function setBase(url) {
+    BASE = String(url || '').trim().replace(/\/+$/, '');
+}
+
 async function get(path, params = {}) {
     // Tidak nunggu ready (discover): fetch langsung pakai BASE saat ini.
     // Kalau gagal, coba rediscover lalu retry.

@@ -97,11 +97,17 @@ fn discover_server() -> Option<String> {
     rx.recv_timeout(Duration::from_secs(8)).ok()
 }
 
+/// IP lokal (untuk mode debug: panel debug mencatat IP yang dipindai).
+#[tauri::command]
+fn debug_local_ip() -> Option<String> {
+    local_ipv4()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![discover_server])
+        .invoke_handler(tauri::generate_handler![discover_server, debug_local_ip])
         .setup(|app| {
             use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
