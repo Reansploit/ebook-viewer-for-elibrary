@@ -6,86 +6,23 @@ import { useSession } from '../session.jsx';
 import { useTheme } from '../theme.jsx';
 import { detectTone } from '../wp.js';
 
-// Ikon dock: glyph putih solid gaya iOS Icon Gallery, digambar sendiri
-// (bebas lisensi) di atas ubin warna identitas tiap app. Lubang pada
-// glyph (fill-rule evenodd) membiarkan warna ubin tembus.
-function BooksArt() {
-    return (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-                fill="#fff"
-                fillRule="evenodd"
-                d="M6.5 2A2.5 2.5 0 0 0 4 4.5v15A2.5 2.5 0 0 0 6.5 22H18a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H6.5zm2.5 4h6v9.6l-3-2.2-3 2.2V6z"
-            />
-        </svg>
-    );
-}
-
-function MusicArt() {
-    return (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="7.5" cy="17.5" r="3.2" fill="#fff" />
-            <rect x="9.8" y="4.5" width="2.2" height="13.2" rx="1.1" fill="#fff" />
-            <path fill="#fff" d="M12 4.7l7.6 1.7v3.5L12 8.2z" />
-        </svg>
-    );
-}
-
-function CompassArt() {
-    return (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-                fill="#fff"
-                fillRule="evenodd"
-                d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 2.4a7.6 7.6 0 1 1 0 15.2 7.6 7.6 0 0 1 0-15.2z"
-            />
-            <path fill="#fff" d="M11 7.4h2.2V12l3.7 2.2-1.1 1.9L11 13.3z" />
-        </svg>
-    );
-}
-
-function PersonArt() {
-    return (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="7.5" r="4.2" fill="#fff" />
-            <path fill="#fff" d="M3.8 22a8.2 8.2 0 0 1 16.4 0z" />
-        </svg>
-    );
-}
-
-function NotesArt() {
-    return (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-                fill="#fff"
-                fillRule="evenodd"
-                d="M6 2h8.6L20 7.4V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1.8 5.2h8.4v2H7.8zm0 4h8.4v2H7.8zm0 4h5.6v2H7.8z"
-            />
-        </svg>
-    );
-}
-
-function PhotosArt() {
-    return (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-                fill="#fff"
-                fillRule="evenodd"
-                d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3.5 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.8 18h9.9L14 12.6l-2.4 2.9-2.3-2.7z"
-            />
-        </svg>
-    );
-}
+// Ikon dock dari iOS Icon Gallery (lihat icon/).
+import bacaIcon from '../../icon/baca.webp';
+import playlistIcon from '../../icon/playlist.webp';
+import historyIcon from '../../icon/history.webp';
+import profileIcon from '../../icon/profile.webp';
+import catatanIcon from '../../icon/catatan.webp';
+import wallpaperIcon from '../../icon/wallpaper.webp';
 
 // Ubin warna per aplikasi seperti dock macOS (bukan seragam):
 // tiap app punya identitas warna sendiri.
 const APPS = [
-    { to: '/cari', title: 'Baca', tile: 'linear-gradient(180deg,#ff9f0a,#ff6b00)', Art: BooksArt },
-    { to: '/playlist', title: 'Playlist', tile: 'linear-gradient(180deg,#ff6482,#fc3c44)', Art: MusicArt },
-    { to: '/riwayat', title: 'Riwayat', tile: 'linear-gradient(180deg,#0a84ff,#0060d0)', Art: CompassArt },
-    { to: '/profil', title: 'Profil', tile: 'linear-gradient(180deg,#8e8e93,#636366)', Art: PersonArt },
-    { to: '/catatan', title: 'Catatan', tile: 'linear-gradient(180deg,#ffcc00,#ff9500)', Art: NotesArt },
-    { to: '/wallpaper', title: 'Wallpaper', tile: 'linear-gradient(180deg,#64d2ff,#0a84ff)', Art: PhotosArt },
+    { to: '/cari', title: 'Baca', img: bacaIcon },
+    { to: '/playlist', title: 'Playlist', img: playlistIcon },
+    { to: '/riwayat', title: 'Riwayat', img: historyIcon },
+    { to: '/profil', title: 'Profil', img: profileIcon },
+    { to: '/catatan', title: 'Catatan', img: catatanIcon },
+    { to: '/wallpaper', title: 'Wallpaper', img: wallpaperIcon },
 ];
 
 // Layar utama gaya macOS: bar menu atas (logo, jam live, daya),
@@ -978,20 +915,8 @@ export default function Menu({ onRead, wallpaper, wpSrc, setWallpaper, route, on
                             <span className="mac-tip" aria-hidden="true">
                                 {a.title}
                             </span>
-                            <span className="mac-icon" style={{ background: a.tile, scale, translate: `${push}px 0` }}>
-                                {a.to === '/profil' && member ? (
-                                    member.photo ? (
-                                        <img src={member.photo} alt="" className="mac-icon-photo" />
-                                    ) : (
-                                        <span className="mac-icon-initial" aria-hidden="true">
-                                            {(member.name || '?').trim().charAt(0).toUpperCase()}
-                                        </span>
-                                    )
-                                ) : a.to === '/wallpaper' && wpSrc && wpSrc !== 'polos' ? (
-                                    <img src={wpSrc} alt="" className="mac-icon-photo" />
-                                ) : (
-                                    <a.Art />
-                                )}
+                            <span className="mac-icon" style={{ scale, translate: `${push}px 0` }}>
+                                <img src={a.img} alt="" className="mac-icon-photo" draggable={false} />
                             </span>
                             {a.to === '/playlist' && plCount > 0 && (
                                 <span className="mac-badge" aria-hidden="true">
