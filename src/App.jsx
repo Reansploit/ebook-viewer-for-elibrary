@@ -32,8 +32,7 @@ const demoSource = { title: 'Contoh Kitab', pageCount: 24 };
 function Reader({ source, bookId, startPage }) {
     const { token } = useSession();
     const engine = useEngine(source, startPage);
-    // Mata = layar hangat saja. Penuh = fullscreen browser beneran.
-    // Dua mode terpisah sesuai permintaan.
+    // Mata = layar hangat saja; tanpa mode fullscreen berasal dari UI.
     const [warm, setWarm] = useState(false);
     const readerRef = useRef(null);
     const [noteOpen, setNoteOpen] = useState(false);

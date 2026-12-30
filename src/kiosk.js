@@ -15,7 +15,7 @@ export function lockKiosk() {
         'keydown',
         (e) => {
             const k = (e.key || '').toLowerCase();
-            if (e.key === 'F5' || e.key === 'F12') {
+            if (e.key === 'F5' || e.key === 'F11' || e.key === 'F12') {
                 stop(e);
                 return;
             }

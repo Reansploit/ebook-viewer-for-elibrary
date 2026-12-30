@@ -19,7 +19,7 @@
         "fullscreen": true,
         "decorations": false,
         "alwaysOnTop": true,
-        "resizable": true
+        "resizable": false
       }
     ],
     "security": {

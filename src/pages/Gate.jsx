@@ -1,28 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSession } from '../session.jsx';
-
-// Layar penuh: F11 browser atau Fullscreen API sama-sama dihitung.
-// API hanya boleh dari gestur pengguna; otomatis 5 detik bisa ditolak
-// browser (tampilkan suruhan F11 manual bila begitu).
-function useKioskFullscreen() {
-    const [fs, setFs] = useState(false);
-
-    useEffect(() => {
-        const check = () => {
-            const f11 = window.innerHeight >= window.screen.height - 4 && window.innerWidth >= window.screen.width - 4;
-            setFs(!!document.fullscreenElement || f11);
-        };
-        check();
-        document.addEventListener('fullscreenchange', check);
-        window.addEventListener('resize', check);
-        return () => {
-            document.removeEventListener('fullscreenchange', check);
-            window.removeEventListener('resize', check);
-        };
-    }, []);
-
-    return fs;
-}
 
 // Jam besar ala login macOS.
 function useLoginClock() {
@@ -47,33 +24,6 @@ export default function Gate({ onEnter }) {
     const [error, setError] = useState('');
     const [errKey, setErrKey] = useState(0);
     const { time, date } = useLoginClock();
-    const fs = useKioskFullscreen();
-    // Dialog fullscreen: tampil bila belum penuh. Hitung 5 detik,
-    // habis = coba penuh sendiri. Batal = diam sampai refresh.
-    const [fsAsk, setFsAsk] = useState(false);
-    const [fsFailed, setFsFailed] = useState(false);
-
-    const fsTimer = useRef(null);
-    useEffect(() => {
-        if (fs || member) return;
-        setFsAsk(true);
-        setFsFailed(false);
-        // Tunggu hasil requestFullscreen sebelum menyembunyikan dialog,
-        // supaya "gagal ditolak" tetap tampil.
-        fsTimer.current = setTimeout(() => {
-            document.documentElement.requestFullscreen?.().then(() => setFsAsk(false)).catch(() => setFsFailed(true));
-        }, 5000);
-        return () => clearTimeout(fsTimer.current);
-    }, [fs, member]);
-
-    const cancelFsTimer = () => {
-        clearTimeout(fsTimer.current);
-        fsTimer.current = null;
-    };
-
-    const goFull = () => {
-        document.documentElement.requestFullscreen?.().then(() => setFsAsk(false)).catch(() => setFsFailed(true));
-    };
 
     const submit = async (e) => {
         e.preventDefault();
@@ -118,27 +68,6 @@ export default function Gate({ onEnter }) {
                 <span className="mac-login-time">{time}</span>
                 <span className="mac-login-date">{date}</span>
             </header>
-            {fsAsk && !fs && !member && (
-                <div className="mac-login-fs" role="alertdialog" aria-label="Full screen">
-                    <p className="mac-login-fs-title">Full screen</p>
-                    <p className="mac-login-fs-text">
-                        Press F11 or the button below for full screen.
-                        {fsFailed && ' The automatic request was denied by the browser.'}
-                    </p>
-                    <div className="mac-login-row">
-                        <button type="button" className="login-pill" onClick={goFull}>
-                            Full screen
-                        </button>
-                        <button
-                            type="button"
-                            className="login-ghost"
-                            onClick={() => { cancelFsTimer(); setFsAsk(false); }}
-                        >
-                            Later
-                        </button>
-                    </div>
-                </div>
-            )}
             <main className="mac-login-main">
                 {!member ? (
                     <div key={errKey} className={error ? 'mac-login-idle login-shake' : 'mac-login-idle'}>
@@ -196,11 +125,6 @@ export default function Gate({ onEnter }) {
                 )}
             </main>
             <footer className="mac-login-foot">
-                {!fs && (
-                    <button type="button" className="login-ghost" onClick={goFull}>
-                        Full screen
-                    </button>
-                )}
                 <span className="watermark">Copyright © {new Date().getFullYear()} Studio-Alpaca</span>
             </footer>
         </div>

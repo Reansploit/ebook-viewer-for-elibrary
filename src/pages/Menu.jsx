@@ -247,14 +247,6 @@ function ControlCenter({ open, wallpaper, setWallpaper, onLock, onSpotlight }) {
     const { setTheme } = useTheme();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const [full, setFull] = useState(() => !!document.fullscreenElement);
-
-    useEffect(() => {
-        if (!open) return undefined;
-        const onChange = () => setFull(!!document.fullscreenElement);
-        document.addEventListener('fullscreenchange', onChange);
-        return () => document.removeEventListener('fullscreenchange', onChange);
-    }, [open]);
 
     const pick = async (id) => {
         if (!token || busy) return;
@@ -270,11 +262,6 @@ function ControlCenter({ open, wallpaper, setWallpaper, onLock, onSpotlight }) {
         } finally {
             setBusy(false);
         }
-    };
-
-    const toggleFull = () => {
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        else document.documentElement.requestFullscreen?.().catch(() => {});
     };
 
     const current =
@@ -310,9 +297,6 @@ function ControlCenter({ open, wallpaper, setWallpaper, onLock, onSpotlight }) {
             <span className="cc-actions">
                 <button type="button" tabIndex={open ? 0 : -1} onClick={onSpotlight}>
                     Cari cepat
-                </button>
-                <button type="button" tabIndex={open ? 0 : -1} onClick={toggleFull}>
-                    {full ? 'Keluar penuh' : 'Layar penuh'}
                 </button>
                 <button type="button" tabIndex={open ? 0 : -1} onClick={onLock}>
                     Kunci

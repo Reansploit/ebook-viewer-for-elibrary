@@ -24,8 +24,9 @@ static CLOSE_UNLOCKED: AtomicBool = AtomicBool::new(false);
 /// Jeda maksimum antara Q dan H pada chord pembuka.
 const CHORD_WINDOW: Duration = Duration::from_millis(3000);
 
-/// Shortcut yang ditelan supaya tidak membuka apa pun.
-const BLOCKED: [&str; 6] = ["ctrl+shift+esc", "f12", "ctrl+shift+i", "ctrl+shift+j", "ctrl+r", "f5"];
+/// Shortcut yang ditelan supaya tidak membuka apa pun. F11 ikut ditelan
+/// supaya jendela kios tidak bisa keluar dari mode layar penuh.
+const BLOCKED: [&str; 7] = ["ctrl+shift+esc", "f12", "ctrl+shift+i", "ctrl+shift+j", "ctrl+r", "f5", "f11"];
 
 // ---------------------------------------------------------------------------
 // Auto-discover server elibrary di LAN (satu lokal connection).
