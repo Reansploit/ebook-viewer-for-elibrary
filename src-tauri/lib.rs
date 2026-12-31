@@ -88,15 +88,15 @@ fn server_ok(ip: &str) -> bool {
 }
 
 /// Temukan alamat server elibrary di jaringan lokal.
-/// Urut pencarian: localhost dulu (backend sama PC), IP default
+/// Urut pencarian: IP default server admin `192.168.2.51` dan cadangan
 /// `192.168.4.236`, baru subnet /24 dari **semua** adapter LAN supaya
-/// dev PC multi-NIC tetap menemukan server di jaringan lain.
+/// PC multi-NIC tetap menemukan server di jaringan lain.
 /// Mengembalikan `http://{ip}:8000` atau `None` kalau tidak ada yang bertahan.
 /// Tidak akan menunggu selamanya: bila tidak ada server yang bertahan dalam
 /// beberapa detik, mengembalikan `None` agar frontend tetap bisa fallback.
 #[tauri::command]
 fn discover_server() -> Option<String> {
-    let mut ips: Vec<String> = vec!["127.0.0.1".to_string(), "192.168.4.236".to_string()];
+    let mut ips: Vec<String> = vec!["192.168.2.51".to_string(), "192.168.4.236".to_string()];
     for lip in local_ips() {
         if let Some(base) = subnet_base(&lip) {
             for i in 1u8..=254 {

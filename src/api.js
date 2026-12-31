@@ -1,7 +1,7 @@
 // Akses API katalog elibrary. Basis URL dari env build (VITE_API_URL),
 // default server admin (PC tempat elibrary + panel jalan). Semua endpoint
 // publik + throttle di sisi elibrary.
-let BASE = (import.meta.env.VITE_API_URL || 'http://192.168.4.236:8000').replace(/\/+$/, '');
+let BASE = (import.meta.env.VITE_API_URL || 'http://192.168.2.51:8000').replace(/\/+$/, '');
 
 // Saat berjalan di aplikasi Tauri (bukan dev mode), cari server elibrary di LAN
 // sendiri (command Rust `discover_server`) dan pakai alamat yang ditemukan.

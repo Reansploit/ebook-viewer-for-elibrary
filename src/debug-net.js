@@ -6,7 +6,7 @@
 import { log } from './debug.js';
 
 // Default BASE (duplikasi dari api.js, hanya untuk dicatat).
-log('base', 'BASE awal', (import.meta.env.VITE_API_URL || 'http://192.168.4.236:8000').replace(/\/+$/, ''));
+log('base', 'BASE awal', (import.meta.env.VITE_API_URL || 'http://192.168.2.51:8000').replace(/\/+$/, ''));
 
 // Potong body agar log tidak penuh.
 const cut = (s, max = 600) => (s || '').slice(0, max) + (s && s.length > max ? '…' : '');
