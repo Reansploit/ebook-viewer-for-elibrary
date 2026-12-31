@@ -32,11 +32,29 @@ const BLOCKED: [&str; 7] = ["ctrl+shift+esc", "f12", "ctrl+shift+i", "ctrl+shift
 // Auto-discover server elibrary di LAN (satu lokal connection).
 // ---------------------------------------------------------------------------
 
-/// IP lokal (via UDP ke 8.8.8.8), digunakan untuk mencari subnet /24.
+/// Kumpulan IP lokal (via UDP ke beberapa target eksternal), supaya dev PC
+/// yang pakai lebih dari satu adapter LAN tetap ketemu subnet-nya semua.
+fn local_ips() -> Vec<String> {
+    let targets = ["8.8.8.8:80", "1.1.1.1:80"];
+    let mut ips = Vec::new();
+    for t in targets {
+        if let Ok(sock) = UdpSocket::bind("0.0.0.0:0") {
+            if sock.connect(t).is_ok() {
+                if let Ok(a) = sock.local_addr() {
+                    let ip = a.ip().to_string();
+                    if !ips.contains(&ip) {
+                        ips.push(ip);
+                    }
+                }
+            }
+        }
+    }
+    ips
+}
+
+/// IP lokal tunggal (digunakan perintah debug debug_local_ip).
 fn local_ipv4() -> Option<String> {
-    let sock = UdpSocket::bind("0.0.0.0:0").ok()?;
-    sock.connect("8.8.8.8:80").ok()?;
-    sock.local_addr().ok().map(|a| a.ip().to_string())
+    local_ips().into_iter().next()
 }
 
 /// Ambil basis subnet /24 dari IP lokal, mis. "192.168.4.".
@@ -69,15 +87,17 @@ fn server_ok(ip: &str) -> bool {
     String::from_utf8_lossy(&buf[..n]).contains("library")
 }
 
-/// Temukan alamat server elibrary di jaringan lokal (subnet /24 yang sama),
-/// lalu coba IP default `192.168.4.236` sebagai cadangan.
+/// Temukan alamat server elibrary di jaringan lokal.
+/// Urut pencarian: localhost dulu (backend sama PC), IP default
+/// `192.168.4.236`, baru subnet /24 dari **semua** adapter LAN supaya
+/// dev PC multi-NIC tetap menemukan server di jaringan lain.
 /// Mengembalikan `http://{ip}:8000` atau `None` kalau tidak ada yang bertahan.
 /// Tidak akan menunggu selamanya: bila tidak ada server yang bertahan dalam
 /// beberapa detik, mengembalikan `None` agar frontend tetap bisa fallback.
 #[tauri::command]
 fn discover_server() -> Option<String> {
-    let mut ips: Vec<String> = vec!["192.168.4.236".to_string()];
-    if let Some(lip) = local_ipv4() {
+    let mut ips: Vec<String> = vec!["127.0.0.1".to_string(), "192.168.4.236".to_string()];
+    for lip in local_ips() {
         if let Some(base) = subnet_base(&lip) {
             for i in 1u8..=254 {
                 ips.push(format!("{base}{i}"));
